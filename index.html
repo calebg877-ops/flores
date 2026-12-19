@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#07040c" />
+  <title>Para mi Hanni hermosa 🩷</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #fbeff6;
+      --rose: #f3b8d4;
+      --lilac: #c9b4f0;
+      --night: #07040c;
+      --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden; color: var(--ink);
+      font-family: var(--serif);
+      background:
+        radial-gradient(ellipse 90% 70% at 50% 50%, #120a22 0%, #070512 55%, #020208 100%);
+      overscroll-behavior: none; user-select: none; -webkit-user-select: none;
+    }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+
+    .hud {
+      position: fixed; inset: 0; pointer-events: none; z-index: 2;
+      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+      padding: max(22px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom));
+      text-align: center;
+      opacity: 0; transition: opacity 1.6s ease 1.2s;
+    }
+    body.open .hud { opacity: 1; }
+
+    .title {
+      margin: 0; font-style: italic; font-weight: 500;
+      font-size: clamp(26px, 6.2vw, 44px); letter-spacing: 0.01em; line-height: 1.1;
+      color: #ffe3f0;
+      text-shadow: 0 0 22px rgba(255, 150, 205, 0.55), 0 2px 18px rgba(0,0,0,.6);
+    }
+    .bottom { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+    .phrase {
+      margin: 0; max-width: 30em; min-height: 3.1em;
+      display: flex; align-items: center; justify-content: center;
+      font-style: italic; font-size: clamp(18px, 4.4vw, 24px); line-height: 1.3;
+      color: #fff0f7; text-shadow: 0 2px 16px rgba(0,0,0,.85), 0 0 24px rgba(10,4,16,.9);
+      transition: opacity .9s ease;
+    }
+    .phrase.out { opacity: 0; }
+    .controls { pointer-events: auto; display: flex; gap: 10px; }
+    .controls button {
+      font: inherit; font-size: 17px; font-style: italic; color: var(--ink);
+      background: rgba(30, 14, 42, .62); border: 1px solid rgba(243, 184, 212, .38);
+      padding: 9px 18px; border-radius: 999px; cursor: pointer;
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      transition: background .2s, border-color .2s;
+    }
+    .controls button:hover, .controls button:focus-visible {
+      background: rgba(243, 184, 212, .2); border-color: rgba(243, 184, 212, .8); outline: none;
+    }
+    .hint { font-size: 14px; font-style: italic; color: rgba(251, 239, 246, .55); }
+
+    /* pantalla de entrada */
+    .intro {
+      position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 26px; padding: 24px; text-align: center;
+      background: radial-gradient(ellipse 80% 60% at 50% 45%, #1c0d30 0%, #090512 60%, #020208 100%);
+      transition: opacity 1.4s ease, visibility 0s linear 1.4s;
+    }
+    body.open .intro { opacity: 0; visibility: hidden; pointer-events: none; }
+    .intro h1 {
+      margin: 0; font-weight: 500; font-style: italic; line-height: 1.05;
+      font-size: clamp(40px, 11vw, 78px); color: #ffe3f0;
+      text-shadow: 0 0 30px rgba(255, 150, 205, .5);
+    }
+    .intro p { margin: 0; font-size: clamp(18px, 4.6vw, 24px); font-style: italic; color: var(--lilac); }
+    .intro button {
+      font: inherit; font-size: 22px; font-style: italic; color: #2a0f2c;
+      background: linear-gradient(135deg, #ffd0e6, #e3c6fb); border: 0; border-radius: 999px;
+      padding: 13px 34px; cursor: pointer; box-shadow: 0 8px 36px rgba(255, 150, 205, .38);
+    }
+    .intro button:active { transform: scale(.97); }
+    .intro button[disabled] { opacity: .55; cursor: default; }
+    .intro small { font-size: 15px; color: rgba(251, 239, 246, .5); font-style: italic; }
+
+    @media (prefers-reduced-motion: reduce) { .hud, .intro { transition-duration: .01s; transition-delay: 0s; } }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <div class="intro" id="intro">
+    <h1>Para mi<br>Hanni hermosa</h1>
+    <p>Hice algo para ti 🩷</p>
+    <button id="openBtn" disabled>Preparando tu ramo…</button>
+    <small>Con sonido, si puedes</small>
+  </div>
+
+  <div class="hud">
+    <h2 class="title">Para mi Hanni hermosa 🩷</h2>
+    <div class="bottom">
+      <p class="phrase" id="phrase">Pues mi amor nunca se marchitará, así como estas flores. 🩷</p>
+      <div class="controls">
+        <button id="toggleAudio" type="button">Pausar música</button>
+        <button id="toggleSpin" type="button">Pausar giro</button>
+      </div>
+      <div class="hint">Arrastra para girarlo · pellizca para acercarte</div>
+    </div>
+  </div>
+
+  <audio id="player" src="musica.mp3" loop preload="auto" playsinline></audio>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "./OrbitControls.js";
+
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isMobile = matchMedia("(pointer: coarse)").matches || innerWidth < 700;
+    const weak = isMobile && (navigator.hardwareConcurrency || 4) <= 4;
+    const KEEP = weak ? 0.6 : isMobile ? 0.85 : 1.0;   // porcentaje de puntos a dibujar
+
+    /* ---------- escena ---------- */
+    const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, alpha: true, powerPreference: "high-performance" });
+    const DPR = Math.min(devicePixelRatio || 1, isMobile ? 2 : 2);
+    renderer.setPixelRatio(DPR);
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setClearColor(0x000000, 0);
+    document.body.prepend(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const FOV = 38;
+    const camera = new THREE.PerspectiveCamera(FOV, innerWidth / innerHeight, 0.1, 100);
+
+    // distancia para que el ramo (2.5 de ancho x 3 de alto) siempre quepa, también en vertical (celular)
+    function fitDistance() {
+      const a = innerWidth / innerHeight, t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+      const byH = 2.1 / t;                    // alto
+      const byW = 1.5 / (t * a);              // ancho (con margen al girar)
+      return Math.max(byH, byW, 4.2);
+    }
+    let fitDist = fitDistance();
+    camera.position.set(0, 0.05, fitDist);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.07;
+    controls.enablePan = false;
+    controls.autoRotate = true; controls.autoRotateSpeed = 1.6;
+    controls.minDistance = 1.6; controls.maxDistance = fitDist * 1.6;
+    controls.rotateSpeed = 0.8;
+    controls.target.set(0, 0, 0);
+
+
+    /* ---------- espacio: nebulosas, estrellas y sol ---------- */
+    function canvasTex(size, draw) {
+      const c = document.createElement("canvas"); c.width = c.height = size;
+      draw(c.getContext("2d"), size); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+    // sol: núcleo cálido, corona suave y unos rayos tenues
+    const sunTex = canvasTex(512, (ctx, S) => {
+      const m = S / 2;
+      let g = ctx.createRadialGradient(m, m, 0, m, m, m);
+      g.addColorStop(0.00, "rgba(255,252,238,1)");
+      g.addColorStop(0.07, "rgba(255,236,196,0.98)");
+      g.addColorStop(0.16, "rgba(255,196,160,0.60)");
+      g.addColorStop(0.38, "rgba(236,150,196,0.20)");
+      g.addColorStop(0.70, "rgba(150,100,210,0.06)");
+      g.addColorStop(1.00, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+      ctx.globalCompositeOperation = "lighter"; ctx.translate(m, m);
+      for (let i = 0; i < 14; i++) {
+        ctx.rotate(Math.PI * 2 / 14 + (i % 3) * 0.05);
+        const lg = ctx.createLinearGradient(0, 0, m, 0);
+        lg.addColorStop(0, "rgba(255,225,200,0.13)"); lg.addColorStop(1, "rgba(255,225,200,0)");
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(m * (0.55 + (i % 4) * 0.12), 0); ctx.lineTo(0, 3); ctx.fill();
+      }
+    });
+    const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true }));
+    sun.position.set(-1.2, 1.1, -11); sun.scale.set(13, 13, 1); sun.renderOrder = -3;
+    scene.add(sun);
+
+    // nebulosas: nubes de color grandes y muy suaves
+    function nebulaTex(r, g, b) {
+      return canvasTex(256, (ctx, S) => {
+        ctx.fillStyle = "rgba(0,0,0,0)"; ctx.clearRect(0, 0, S, S);
+        for (let i = 0; i < 26; i++) {
+          const x = S/2 + (Math.random()-.5) * S*0.55, y = S/2 + (Math.random()-.5) * S*0.55, rad = S*(0.12 + Math.random()*0.22);
+          const gr = ctx.createRadialGradient(x, y, 0, x, y, rad);
+          const k = 0.7 + Math.random()*0.5;
+          gr.addColorStop(0, `rgba(${r*k|0},${g*k|0},${b*k|0},0.20)`); gr.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = gr; ctx.fillRect(0, 0, S, S);
+        }
+      });
+    }
+    [[-7, 3.5, -22, 30, 150, 60, 190, 0.9], [8, -3, -24, 34, 70, 90, 210, 0.8],
+     [2, 6, -26, 30, 210, 70, 150, 0.7], [-9, -5, -22, 28, 80, 140, 200, 0.6]].forEach(([x, y, z, sc, r, g, b, op]) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: nebulaTex(r, g, b), transparent: true, opacity: op * 0.55, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true }));
+      sp.position.set(x, y, z); sp.scale.set(sc, sc, 1); sp.renderOrder = -4; scene.add(sp);
+    });
+
+    // estrellas en una esfera grande: al girar se siente el espacio alrededor
+    const starN = isMobile ? 1800 : 3400;
+    const sp3 = new Float32Array(starN * 3), sCol = new Float32Array(starN * 3), sSeed = new Float32Array(starN);
+    const palette = [[1,1,1],[1,.88,.95],[.82,.88,1],[1,.95,.8],[.9,.8,1]];
+    for (let i = 0; i < starN; i++) {
+      const u = Math.random()*2 - 1, a = Math.random()*Math.PI*2, rr = 30 + Math.random()*30, q = Math.sqrt(1 - u*u);
+      sp3[i*3] = rr*q*Math.cos(a); sp3[i*3+1] = rr*u; sp3[i*3+2] = rr*q*Math.sin(a);
+      const c = palette[(Math.random()*palette.length)|0]; sCol.set(c, i*3); sSeed[i] = Math.random();
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute("position", new THREE.BufferAttribute(sp3, 3));
+    starGeo.setAttribute("color", new THREE.BufferAttribute(sCol, 3));
+    starGeo.setAttribute("seed", new THREE.BufferAttribute(sSeed, 1));
+    const starMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: { value: 0 }, uDpr: { value: DPR } },
+      vertexShader: `
+        attribute float seed; attribute vec3 color; uniform float uTime, uDpr; varying vec3 vC; varying float vA;
+        void main(){
+          vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv;
+          float big = step(0.93, seed);
+          gl_PointSize = (1.1 + seed*1.4 + big*2.2) * uDpr;
+          vA = (0.35 + 0.65*seed) * (0.65 + 0.35*sin(uTime*(0.8+seed*2.0) + seed*90.0));
+          vC = color;
+        }`,
+      fragmentShader: `
+        varying vec3 vC; varying float vA;
+        void main(){ float d = length(gl_PointCoord-0.5)*2.0; if(d>1.0) discard;
+          gl_FragColor = vec4(vC, (1.0-d)*vA*1.1); }`
+    });
+    const stars = new THREE.Points(starGeo, starMat); stars.frustumCulled = false; stars.renderOrder = -2; scene.add(stars);
+
+    /* ---------- polvo de luz de fondo ---------- */
+    const dustN = isMobile ? 90 : 170;
+    const dustPos = new Float32Array(dustN * 3), dustSeed = new Float32Array(dustN);
+    for (let i = 0; i < dustN; i++) {
+      dustPos[i*3] = (Math.random() - .5) * 9; dustPos[i*3+1] = (Math.random() - .5) * 7;
+      dustPos[i*3+2] = (Math.random() - .5) * 6 - 1; dustSeed[i] = Math.random();
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+    dustGeo.setAttribute("seed", new THREE.BufferAttribute(dustSeed, 1));
+    const dustMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: { value: 0 }, uScale: { value: 1 } },
+      vertexShader: `
+        attribute float seed; uniform float uTime; uniform float uScale; varying float vA;
+        void main(){
+          vec3 p = position; p.y = mod(p.y + 3.5 + uTime*(0.03+seed*0.05), 7.0) - 3.5;
+          p.x += sin(uTime*0.3 + seed*30.0)*0.15;
+          vec4 mv = modelViewMatrix * vec4(p,1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = (0.035 + seed*0.05) * uScale / -mv.z;
+          vA = 0.25 + 0.55*(0.5+0.5*sin(uTime*(0.6+seed)+seed*40.0));
+        }`,
+      fragmentShader: `
+        varying float vA;
+        void main(){ float d = length(gl_PointCoord-0.5)*2.0; if(d>1.0) discard;
+          gl_FragColor = vec4(vec3(1.0,0.82,0.93), (1.0-d)*(1.0-d)*vA); }`
+    });
+    scene.add(new THREE.Points(dustGeo, dustMat));
+
+    /* ---------- el ramo: nube de puntos con volumen ---------- */
+    const bouquetMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 }, uAssemble: { value: reduceMotion ? 1 : 0 },
+        uScale: { value: 1 }, uSize: { value: 1 }, uMinPx: { value: 1.6 * DPR }
+      },
+      vertexShader: `
+        attribute float aRand; attribute vec3 aNormal; attribute vec3 color;
+        uniform float uTime, uAssemble, uScale, uSize, uMinPx;
+        varying vec3 vCol; varying float vShade; varying float vSpark;
+
+        vec3 hash3(vec3 p){
+          p = vec3(dot(p,vec3(127.1,311.7,74.7)), dot(p,vec3(269.5,183.3,246.1)), dot(p,vec3(113.5,271.9,124.6)));
+          return fract(sin(p)*43758.5453);
+        }
+        void main(){
+          // llegada: los puntos vuelan desde el aire hasta formar el ramo
+          float t = clamp((uAssemble - aRand*0.35) / 0.65, 0.0, 1.0);
+          float e = 1.0 - pow(1.0 - t, 3.0);
+          vec3 scatter = (hash3(position*7.0) - 0.5) * vec3(9.0, 8.0, 7.0);
+          vec3 p = mix(scatter, position, e);
+          // respiración muy leve
+          p += aNormal * 0.004 * sin(uTime*1.3 + aRand*40.0);
+
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+
+          // iluminación que cambia al girar (luz fija respecto a la cámara + luz de relleno)
+          vec3 n = normalize(normalMatrix * aNormal);
+          vec3 L1 = normalize(vec3(-0.45, 0.65, 0.65));
+          vec3 L2 = normalize(vec3(0.7, -0.2, 0.35));
+          float d1 = max(dot(n, L1), 0.0), d2 = max(dot(n, L2), 0.0);
+          float rim = pow(1.0 - max(n.z, 0.0), 2.0);
+          vShade = 0.50 + 0.62*d1 + 0.18*d2 + 0.22*rim;
+
+          // brillitos sutiles en algunos puntos
+          vSpark = step(0.965, aRand) * (0.5 + 0.5*sin(uTime*2.2 + aRand*200.0));
+          vCol = color;
+
+          float size = (0.0105 + aRand*0.0035) * uSize;
+          gl_PointSize = max(size * uScale / -mv.z, uMinPx) * mix(2.2, 1.0, e);
+        }`,
+      fragmentShader: `
+        varying vec3 vCol; varying float vShade; varying float vSpark;
+        void main(){
+          vec2 c = gl_PointCoord - 0.5; float r2 = dot(c,c)*4.0;
+          if(r2 > 1.0) discard;
+          vec3 col = vCol * vShade * (0.86 + 0.22*(1.0 - r2));
+          col += vSpark * vec3(0.55, 0.45, 0.55);
+          gl_FragColor = vec4(col, 1.0);
+        }`
+    });
+
+    let bouquet = null, total = 0;
+    async function loadBouquet() {
+      const meta = await (await fetch("ramo.json")).json();
+      const buf = await (await fetch("ramo.bin")).arrayBuffer();
+      const n = meta.count, stride = meta.bytes;
+      const dv = new DataView(buf);
+      const pos = new Float32Array(n * 3), col = new Uint8Array(n * 3);
+      const rnd = new Uint8Array(n), nor = new Int8Array(n * 3);
+      for (let i = 0, o = 0; i < n; i++, o += stride) {
+        pos[i*3] = dv.getFloat32(o, true); pos[i*3+1] = dv.getFloat32(o+4, true); pos[i*3+2] = dv.getFloat32(o+8, true);
+        col[i*3] = dv.getUint8(o+12); col[i*3+1] = dv.getUint8(o+13); col[i*3+2] = dv.getUint8(o+14);
+        rnd[i] = dv.getUint8(o+15);
+        nor[i*3] = dv.getInt8(o+16); nor[i*3+1] = dv.getInt8(o+17); nor[i*3+2] = dv.getInt8(o+18);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 3, true));
+      geo.setAttribute("aRand", new THREE.BufferAttribute(rnd, 1, true));
+      geo.setAttribute("aNormal", new THREE.BufferAttribute(nor, 3, true));
+      total = n;
+      geo.setDrawRange(0, Math.floor(n * KEEP));
+      bouquetMat.uniforms.uSize.value = 1 / Math.sqrt(KEEP);
+      bouquet = new THREE.Points(geo, bouquetMat);
+      bouquet.frustumCulled = false;
+      scene.add(bouquet);
+    }
+
+    /* ---------- tamaño / resize ---------- */
+    function onResize() {
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+      fitDist = fitDistance(); controls.maxDistance = fitDist * 1.6;
+      const s = innerHeight * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+      bouquetMat.uniforms.uScale.value = s; dustMat.uniforms.uScale.value = s;
+    }
+    addEventListener("resize", onResize); onResize();
+
+    /* ---------- música y controles ---------- */
+    const player = document.getElementById("player");
+    const audioBtn = document.getElementById("toggleAudio");
+    const spinBtn = document.getElementById("toggleSpin");
+    player.volume = 0.85;
+
+    audioBtn.onclick = async () => {
+      if (player.paused) { try { await player.play(); } catch {} } else player.pause();
+    };
+    player.addEventListener("play", () => audioBtn.textContent = "Pausar música");
+    player.addEventListener("pause", () => audioBtn.textContent = "Poner música");
+
+    const toggleSpin = () => {
+      controls.autoRotate = !controls.autoRotate;
+      spinBtn.textContent = controls.autoRotate ? "Pausar giro" : "Seguir girando";
+    };
+    spinBtn.onclick = toggleSpin;
+    addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); toggleSpin(); } });
+
+    // al tocarlo con el dedo, deja de girar solo un momento y luego retoma
+    let resumeT;
+    controls.addEventListener("start", () => { clearTimeout(resumeT); controls._wasAuto = controls.autoRotate; controls.autoRotate = false; });
+    controls.addEventListener("end", () => { if (controls._wasAuto) resumeT = setTimeout(() => controls.autoRotate = true, 2500); });
+
+    /* ---------- frases ---------- */
+    const phrases = [
+      "Pues mi amor nunca se marchitará, así como estas flores. 🩷",
+      "Cada pétalo guarda un pensamiento, y todos son para ti. ✨",
+      "Gíralo y míralo desde donde quieras: de cualquier lado se ve bonito. 🌸"
+    ];
+    const phraseEl = document.getElementById("phrase");
+    let pi = 0;
+    setInterval(() => {
+      phraseEl.classList.add("out");
+      setTimeout(() => { pi = (pi + 1) % phrases.length; phraseEl.textContent = phrases[pi]; phraseEl.classList.remove("out"); }, 900);
+    }, 6500);
+
+    /* ---------- entrada ---------- */
+    const openBtn = document.getElementById("openBtn");
+    let opened = false, openAt = 0;
+    openBtn.onclick = () => {
+      if (opened) return;
+      opened = true; openAt = performance.now();
+      player.play().catch(() => {});       // el clic permite reproducir en iPhone/Android
+      document.body.classList.add("open");
+    };
+
+    loadBouquet().then(() => {
+      openBtn.disabled = false; openBtn.textContent = "Abrir mi ramo 🩷";
+    }).catch(err => {
+      openBtn.textContent = "No se pudo cargar. Abre desde un servidor/GitHub Pages";
+      console.error(err);
+    });
+
+    /* ---------- loop ---------- */
+    const clock = new THREE.Clock();
+    const ease = x => 1 - Math.pow(1 - x, 3);
+    (function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      bouquetMat.uniforms.uTime.value = t; dustMat.uniforms.uTime.value = t; starMat.uniforms.uTime.value = t;
+      stars.rotation.y = t * 0.004;
+      if (opened && !reduceMotion) {
+        const k = Math.min((performance.now() - openAt) / 4200, 1);
+        bouquetMat.uniforms.uAssemble.value = k;
+        // el acercamiento llega junto con el ramo
+        const d = fitDist * (1 + 0.55 * (1 - ease(k)));
+        if (k < 1) camera.position.setLength(d);
+      } else if (opened) bouquetMat.uniforms.uAssemble.value = 1;
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+  </script>
+</body>
+</html>
